@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>十二音列矩陣 Twelve-Tone Matrix｜P / I / R / RI 四十八種形式</title>
+<style>
+:root{--bg:#0f1418;--panel:#182027;--panel2:#202b34;--ink:#edf3f6;--mut:#a3b5bf;--acc:#ffd166;--acc2:#5fd4c4;--bad:#ff8a9a;--line:#2e3d47}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.55}
+header{padding:20px 16px 6px;max-width:1180px;margin:0 auto}
+h1{font-size:clamp(22px,4.5vw,34px);margin:0 0 4px}.sub{color:var(--mut);margin:0 0 6px;font-size:15px}
+main{max-width:1180px;margin:0 auto;padding:10px 16px 24px;display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 340px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 2px}
+button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:15px;cursor:pointer;min-height:42px}
+button:hover{border-color:var(--acc)}button.primary{background:var(--acc);color:#2a1d02;border-color:var(--acc);font-weight:700}
+button[aria-pressed="true"]{background:var(--acc2);color:#04302a;border-color:var(--acc2);font-weight:700}
+button:disabled{opacity:.35;cursor:default}
+input[type=text]{flex:1;min-width:200px;background:#0d1216;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:11px;font-size:15px;min-height:44px}
+.matrix-wrap{overflow-x:auto}
+table.matrix{border-collapse:separate;border-spacing:3px;margin:0 auto}
+table.matrix td,table.matrix th{width:44px;height:44px;min-width:44px;text-align:center;border-radius:8px;font-variant-numeric:tabular-nums}
+table.matrix td{background:var(--panel2);cursor:pointer;font-size:15px}
+table.matrix td:hover{outline:2px solid var(--acc)}
+table.matrix td.hl{background:var(--acc);color:#2a1d02;font-weight:700}
+table.matrix td.diag{outline:1px dashed var(--mut)}
+table.matrix th{color:var(--mut);font-size:12px;font-weight:600}
+.pcbtns{display:flex;flex-wrap:wrap;gap:6px}
+.pcbtns button{min-width:52px}
+.rowdisp{font-size:17px;font-weight:700;letter-spacing:.5px;word-break:break-word}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+.note{font-size:13px;color:var(--mut)}
+.forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:420px;overflow-y:auto}
+.forms button{font-size:12.5px;text-align:left;padding:7px 9px;min-height:38px;font-variant-numeric:tabular-nums}
+.forms button.sel{background:var(--acc);color:#2a1d02;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+.stat{background:var(--panel2);border-radius:10px;padding:9px 11px}.stat .k{font-size:12px;color:var(--mut)}.stat .v{font-size:17px;font-weight:700}
+footer{max-width:1180px;margin:0 auto;padding:0 16px 28px;color:var(--mut);font-size:13px}
+code{background:#0d1216;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+<h1>🎼 十二音列矩陣 Twelve-Tone Matrix</h1>
+<p class="sub">輸入或產生一列包含全部 12 個音級（pitch class）的音列，程式以模 12 算術算出完整的 12×12 矩陣與 P／I／R／RI 共 48 種形式，點任何格子即可聽音高。</p>
+</header>
+<main>
+<section class="card">
+<div class="rowdisp" id="rowDisp"></div>
+<p class="note" id="normNote"></p>
+<div class="matrix-wrap"><table class="matrix" id="matrix" aria-label="十二音列矩陣"></table></div>
+<p class="note">讀法：每一橫列（左→右）是一種 P 形式；每一直行（上→下）是一種 I 形式。R 是 P 的逆行（右→左讀），RI 是 I 的逆行（下→上讀）。點格子聽該音高（以中央 C 附近八度播放）。</p>
+<div class="row">
+<span class="note">顯示：</span>
+<button id="showNames" aria-pressed="true">音名</button>
+<button id="showNums" aria-pressed="false">音級數字 0–11</button>
+<button id="playRowBtn" class="primary">▶ 播放目前形式</button>
+<span class="note" id="selLabel"></span>
+</div>
+<div class="stats" id="analysis"></div>
+<p class="note" id="hexNote"></p>
+</section>
+<aside class="card">
+<h2 style="margin-top:0;font-size:18px">音列輸入</h2>
+<div class="row" id="presets"></div>
+<div class="row">
+<button id="randomBtn">🎲 隨機產生</button>
+<button id="clearBtn">清除重選</button>
+</div>
+<p class="note">依序點選 12 個音（每個只能用一次），或在下方輸入音名／數字：</p>
+<div class="pcbtns" id="pcBtns"></div>
+<div class="row">
+<input type="text" id="rowInput" aria-label="輸入音列" placeholder="例：E F G Db Gb Eb Ab D B C A Bb 或 4 5 7 1 6 3 8 2 11 0 9 10">
+<button id="applyBtn">套用</button>
+</div>
+<div class="err" id="err"></div>
+<h3 style="font-size:16px">48 種形式（點選高亮並試聽）</h3>
+<div class="forms" id="forms"></div>
+<p class="note">約定（誠實標示）：本站把輸入音列移調至以 0（C）開頭作為標準化的 P<sub>0</sub> 再建矩陣；你輸入的原始音列即 P<sub>首音</sub>。音名一律用升記號拼寫（C# 而非 Db），不區分等音異名。預設範例為教學示範，標示「風格」者非原作逐音考證。</p>
+</aside>
+</main>
+<footer>免責聲明：本網站僅供教育與資訊用途，示範序列音樂的音級算術；不構成專業作曲或音樂學指導，範例音列之歸屬請以學術文獻為準。所有計算皆在本機瀏覽器完成，不上傳任何資料。</footer>
+<script>
+(function(){
+'use strict';
+var NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+var ROOT_PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function mod12(n){return ((n%12)+12)%12;}
+function validateRow(row){
+  if(!Array.isArray(row)||row.length!==12)return false;
+  var seen={};
+  for(var i=0;i<12;i++){
+    if(!Number.isInteger(row[i])||row[i]<0||row[i]>11||seen[row[i]])return false;
+    seen[row[i]]=true;
+  }
+  return true;
+}
+function normalizeRow(row){return row.map(function(p){return mod12(p-row[0]);});}
+function transposeRow(row,n){return row.map(function(p){return mod12(p+n);});}
+function invertRow(row,n){ /* I_n of normalized row: (n - p) mod 12 */
+  var p=normalizeRow(row);
+  return p.map(function(x){return mod12((n||0)-x);});
+}
+function retrograde(row){return row.slice().reverse();}
+function primeRow(row,n){return transposeRow(normalizeRow(row),n||0);}
+/* Matrix M[i][j] = (p_j - p_i) mod 12, p = normalized row.
+   Row i = P_{(-p_i) mod 12}; column j = I_{p_j}. */
+function buildMatrix(row){
+  var p=normalizeRow(row),M=[];
+  for(var i=0;i<12;i++){var r=[];for(var j=0;j<12;j++)r.push(mod12(p[j]-p[i]));M.push(r);}
+  return M;
+}
+function allForms(row){
+  var forms=[];
+  for(var n=0;n<12;n++){
+    var P=primeRow(row,n),I=invertRow(row,n);
+    forms.push({label:'P'+n,type:'P',n:n,pcs:P});
+    forms.push({label:'I'+n,type:'I',n:n,pcs:I});
+    forms.push({label:'R'+n,type:'R',n:n,pcs:retrograde(P)});
+    forms.push({label:'RI'+n,type:'RI',n:n,pcs:retrograde(I)});
+  }
+  return forms;
+}
+function formByLabel(row,label){
+  var f=allForms(row).filter(function(x){return x.label===label;});
+  return f.length?f[0]:null;
+}
+function intervalSuccession(row){ /* directed intervals mod 12 between consecutive pcs */
+  var r=[];for(var i=1;i<row.length;i++)r.push(mod12(row[i]-row[i-1]));return r;
+}
+function intervalClasses(row){
+  var counts={};
+  intervalSuccession(row).forEach(function(d){
+    var ic=Math.min(d,12-d);counts[ic]=(counts[ic]||0)+1;
+  });
+  return counts;
+}
+function hexachords(row){return [row.slice(0,6),row.slice(6,12)];}
+function setKey(arr){return arr.slice().sort(function(a,b){return a-b;}).join(',');}
+/* Hexachordal combinatoriality: forms whose first hexachord = complement of original H1. */
+function combinatorialForms(row){
+  var h=hexachords(normalizeRow(row)),comp=setKey(h[1]);
+  return allForms(row).filter(function(f){return setKey(f.pcs.slice(0,6))===comp;})
+    .map(function(f){return f.label;});
+}
+function parseRowInput(text){
+  var toks=text.trim().split(/[\s,，、]+/).filter(Boolean);
+  var out=[];
+  for(var i=0;i<toks.length;i++){
+    var t=toks[i];
+    if(/^\d+$/.test(t)){out.push(parseInt(t,10));continue;}
+    var m=t.match(/^([A-Ga-g])(#|b)?$/);
+    if(!m)return null;
+    var pc=ROOT_PC[m[1].toUpperCase()];
+    if(m[2]==='#')pc+=1;else if(m[2]==='b')pc-=1;
+    out.push(mod12(pc));
+  }
+  return out;
+}
+var PRESETS={
+  'Schoenberg 風格範例':[4,5,7,1,6,3,8,2,11,0,9,10],
+  'Webern 風格範例（三音組）':[11,10,2,3,7,6,8,4,5,0,1,9],
+  '全音程音列範例':[0,11,7,4,2,9,3,8,10,1,5,6],
+  '半音階（對照組）':[0,1,2,3,4,5,6,7,8,9,10,11]
+};
+var state={row:PRESETS['Schoenberg 風格範例'].slice(),showNums:false,
+  selectedLabel:'P0',picking:[]};
+var $=function(id){return document.getElementById(id);};
+function fmt(pc){return state.showNums?String(pc):NOTE_NAMES[pc];}
+function fmtRow(pcs){return pcs.map(fmt).join(' ');}
+function selectedForm(){return formByLabel(state.row,state.selectedLabel);}
+function render(){
+  var p=normalizeRow(state.row),M=buildMatrix(state.row),sel=selectedForm();
+  $('rowDisp').textContent='原始音列：'+fmtRow(state.row);
+  $('normNote').textContent='標準化 P0（移調至 0 開頭）：'+fmtRow(p)+'；原始音列即 P'+state.row[0]+'。';
+  /* highlight cells belonging to selected form:
+     P_n = matrix row i where (-p_i)%12==n ; I_n = column j where p_j==n ;
+     R_n same row as P_n ; RI_n same column as I_n. */
+  var hlRow=-1,hlCol=-1;
+  if(sel.type==='P'||sel.type==='R'){for(var i=0;i<12;i++)if(mod12(-p[i])===sel.n)hlRow=i;}
+  else{for(var j=0;j<12;j++)if(p[j]===sel.n)hlCol=j;}
+  var h='<tr><th></th>';
+  for(var c=0;c<12;c++)h+='<th>I'+p[c]+'</th>';
+  h+='</tr>';
+  for(var r=0;r<12;r++){
+    h+='<tr><th>P'+mod12(-p[r])+'</th>';
+    for(var c2=0;c2<12;c2++){
+      var hl=(r===hlRow||c2===hlCol)?' hl':'';
+      var diag=(r===c2)?' diag':'';
+      h+='<td class="cell'+hl+diag+'" data-pc="'+M[r][c2]+'" data-r="'+r+'" data-c="'+c2+'">'+fmt(M[r][c2])+'</td>';
+    }
+    h+='</tr>';
+  }
+  $('matrix').innerHTML=h;
+  var cells=document.querySelectorAll('#matrix .cell');
+  for(var k=0;k<cells.length;k++)cells[k].addEventListener('click',function(){
+    playPc(+this.getAttribute('data-pc'),0);
+  });
+  $('selLabel').textContent='目前形式 '+sel.label+'：'+fmtRow(sel.pcs)+
+    (sel.type==='R'?'（在矩陣中由右向左讀）':sel.type==='RI'?'（在矩陣中由下向上讀）':'');
+  $('showNames').setAttribute('aria-pressed',String(!state.showNums));
+  $('showNums').setAttribute('aria-pressed',String(state.showNums));
+  /* forms list */
+  $('forms').innerHTML=allForms(state.row).map(function(f){
+    return '<button data-label="'+f.label+'" class="'+(f.label===state.selectedLabel?'sel':'')+'">'+
+      f.label+'：'+fmtRow(f.pcs)+'</button>';
+  }).join('');
+  var fbtns=document.querySelectorAll('#forms button');
+  for(var q=0;q<fbtns.length;q++)fbtns[q].addEventListener('click',function(){
+    state.selectedLabel=this.getAttribute('data-label');render();
+    playSequence(selectedForm().pcs);
+  });
+  /* analysis */
+  var iv=intervalSuccession(p),ics=intervalClasses(p),hex=hexachords(p);
+  var comb=combinatorialForms(state.row);
+  var distinct={};allForms(state.row).forEach(function(f){distinct[f.pcs.join(',')]=true;});
+  $('analysis').innerHTML=[
+    ['相鄰音程（模12）',iv.join(' ')],
+    ['音程級分布',Object.keys(ics).sort().map(function(k){return 'ic'+k+'×'+ics[k];}).join(' ')],
+    ['相異形式數',Object.keys(distinct).length+' / 48'],
+    ['六音組組合性',comb.length?comb.join(' '):'無']
+  ].map(function(s){return '<div class="stat"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>';}).join('');
+  $('hexNote').textContent='前六音組 H1：'+fmtRow(hex[0])+'；後六音組 H2：'+fmtRow(hex[1])+
+    '（兩者互為補集）。「六音組組合性」列出其前六音恰為 H2 集合、可與 P0 拼成完整十二音聚合的形式。';
+  renderPickers();
+}
+function renderPickers(){
+  $('pcBtns').innerHTML=NOTE_NAMES.map(function(name,pc){
+    var used=state.picking.indexOf(pc)>=0;
+    return '<button data-pc="'+pc+'" '+(used?'disabled':'')+'>'+name+'</button>';
+  }).join('');
+  var btns=document.querySelectorAll('#pcBtns button');
+  for(var i=0;i<btns.length;i++)btns[i].addEventListener('click',function(){
+    pickPc(+this.getAttribute('data-pc'));
+  });
+}
+function pickPc(pc){
+  if(state.picking.indexOf(pc)>=0)return false;
+  state.picking.push(pc);playPc(pc,0);
+  if(state.picking.length===12){setRow(state.picking.slice());state.picking=[];}
+  else{
+    $('err').textContent='已選 '+state.picking.length+' / 12：'+fmtRow(state.picking);
+    renderPickers();
+  }
+  return true;
+}
+function setRow(row){
+  if(!validateRow(row)){
+    $('err').textContent='音列必須恰好包含 0–11 每個音級各一次（目前 '+(row?row.length:0)+' 個音，可能有重複或缺漏）。';
+    return false;
+  }
+  $('err').textContent='';
+  state.row=row.slice();state.selectedLabel='P0';render();return true;
+}
+function randomRow(rng){
+  var r=[0,1,2,3,4,5,6,7,8,9,10,11],rand=rng||Math.random;
+  for(var i=11;i>0;i--){var j=Math.floor(rand()*(i+1));var t=r[i];r[i]=r[j];r[j]=t;}
+  return r;
+}
+/* ---- audio ---- */
+var audioCtx=null;
+function ensureAudio(){
+  if(audioCtx)return true;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){$('err').textContent='此瀏覽器不支援 WebAudio，無法試聽（矩陣計算不受影響）。';return false;}
+  try{audioCtx=new AC();}catch(e){return false;}
+  return true;
+}
+function playPc(pc,delay){
+  if(!ensureAudio())return false;
+  if(audioCtx.resume)audioCtx.resume();
+  var t=audioCtx.currentTime+0.03+(delay||0);
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type='sine';o.frequency.value=440*Math.pow(2,((60+pc)-69)/12);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.25,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.55);
+  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+0.6);
+  return true;
+}
+function playSequence(pcs){pcs.forEach(function(pc,i){playPc(pc,i*0.42);});}
+Object.keys(PRESETS).forEach(function(name){
+  var btn=document.createElement('button');btn.textContent=name;
+  btn.addEventListener('click',function(){state.picking=[];setRow(PRESETS[name].slice());});
+  $('presets').appendChild(btn);
+});
+$('randomBtn').addEventListener('click',function(){state.picking=[];setRow(randomRow());});
+$('clearBtn').addEventListener('click',function(){state.picking=[];$('err').textContent='已清除，請依序點選 12 個音。';renderPickers();});
+$('applyBtn').addEventListener('click',function(){
+  var parsed=parseRowInput($('rowInput').value);
+  if(!parsed){$('err').textContent='無法解析輸入，請用音名（C、Db、F#…）或 0–11 數字，以空白分隔。';return;}
+  state.picking=[];setRow(parsed);
+});
+$('showNames').addEventListener('click',function(){state.showNums=false;render();});
+$('showNums').addEventListener('click',function(){state.showNums=true;render();});
+$('playRowBtn').addEventListener('click',function(){playSequence(selectedForm().pcs);});
+render();
+window.__app={mod12:mod12,validateRow:validateRow,normalizeRow:normalizeRow,
+  transposeRow:transposeRow,invertRow:invertRow,retrograde:retrograde,primeRow:primeRow,
+  buildMatrix:buildMatrix,allForms:allForms,formByLabel:formByLabel,
+  intervalSuccession:intervalSuccession,intervalClasses:intervalClasses,
+  hexachords:hexachords,combinatorialForms:combinatorialForms,parseRowInput:parseRowInput,
+  randomRow:randomRow,PRESETS:PRESETS,NOTE_NAMES:NOTE_NAMES,state:state,setRow:setRow,pickPc:pickPc};
+})();
+</script>
+</body>
+</html>
